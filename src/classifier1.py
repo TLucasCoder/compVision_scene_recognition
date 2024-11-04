@@ -20,15 +20,18 @@ def resize(image: Image.Image, y: int, x: int) -> Image.Image:
     nImage = image.resize((x, y), resample=Image.NEAREST)
     return nImage
 
+
 def vectorize(image: np.ndarray) -> np.ndarray:
     # Concatenate image into vector
     nImage = image.ravel()
     return nImage
 
+
 def zeroMean(vector: np.ndarray) -> np.ndarray:
     mean = np.sum(vector) / np.shape(vector)[-1]
     nVector  = vector - mean
     return nVector
+
 
 def unitLengthOne(vector: np.ndarray) -> np.ndarray:
     euclidNorm = np.linalg.norm(vector)
@@ -37,9 +40,12 @@ def unitLengthOne(vector: np.ndarray) -> np.ndarray:
     nVector = vector / euclidNorm
     return nVector
 
+
 def preProcess(image: Image.Image, y, x) -> np.ndarray:
+    # Greyscale imge
+    gImage = image.convert("L")
     # Crop
-    cImage = cropSquare(image)
+    cImage = cropSquare(gImage)
     # Resize
     rImage = resize(cImage, y, x)
     # Vectorize
