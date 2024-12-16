@@ -1,0 +1,15 @@
+industrial 143
+Highway 528
+Street 219
+Suburb 166
+Insidecity 121
+OpenCountry 328
+Forest 67
+TallBuilding 115
+livingroom 99
+store 26
+kitchen 69
+Coast 616
+Office 145
+bedroom 124
+Mountain 219
