@@ -44,13 +44,13 @@ def create_visual_vocabulary(descriptors_list, n_clusters):
     kmeans.fit(all_descriptors)
     return kmeans
 
-def compute_phow_descriptor(image, kmeans, step_size, scales, pyramid_levels):
+def compute_phow_descriptor(image, n_clusters, step_size, scales, pyramid_levels):
     """
     Computes the PHOW descriptor for an image.
 
     Args:
         image: The input image (grayscale).
-        kmeans: The trained KMeans model (visual vocabulary).
+        n_clusters: The n_clusters for KMeans model (visual vocabulary).
         step_size: Step size for Dense SIFT.
         scales: Scales for Dense SIFT.
         pyramid_levels: A list of pyramid levels (e.g., [1, 2, 4]).
@@ -60,8 +60,9 @@ def compute_phow_descriptor(image, kmeans, step_size, scales, pyramid_levels):
     """
 
     descriptors = extract_dense_sift(image, step_size, scales)
+    kmeans = create_visual_vocabulary(descriptors, n_clusters)
     if descriptors.shape[0] == 0:
-      return np.zeros(kmeans.n_clusters * sum(pyramid_levels))
+        return np.zeros(kmeans.n_clusters * sum(pyramid_levels))
 
     visual_word_histogram = np.zeros(kmeans.n_clusters)
     words = kmeans.predict(descriptors)
