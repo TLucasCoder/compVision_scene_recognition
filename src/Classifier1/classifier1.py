@@ -215,5 +215,7 @@ def predict(k: int, size: int, metric: str, resampleFilter: int) -> None:
 # x.sort(key=lambda z: z[0], reverse=False)
 # print(*x, sep="\n")
 
-predict(8, 16, "cosine", Image.BILINEAR)
+
+
+predict(1, 16, "manhattan", Image.HAMMING)
 
