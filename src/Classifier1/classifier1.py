@@ -85,7 +85,7 @@ def loadTestingData(rootFolderName: str) -> tuple[list[Image.Image], np.ndarray]
     return data, np.array(imageNames)
 
 
-def tuneAll(fileName: str, tolerance: int=0.05, toleranceCount: int=25, stratified: bool=False, splits: int=10, saveFilePath: str|None=None) -> list[tuple[float, str, str, int, int]]:
+def tuneAll(fileName: str, tolerance: int=0.05, toleranceCount: int=50, stratified: bool=False, splits: int=10, saveFilePath: str|None=None) -> list[tuple[float, str, str, int, int]]:
     """
     Brute force k-fold cross validation strategy leveraging KNN lazy training nature to choose hyperparameters: K, Distance metric, Downsampling filter
     Tracks best score and iterations since best score to know when to stop iterating through K values for a specific configuration
@@ -108,64 +108,70 @@ def tuneAll(fileName: str, tolerance: int=0.05, toleranceCount: int=25, stratifi
     # Array to store results
     means = []
 
-    # Different metrics to try
-    metrics = ["manhattan", "euclidean", "cosine"]
+    # Different metrics to try cosine and euclidean give same results due to zero mean and unit length one preprocessing
+    metrics = ["manhattan", "cosine", "chebyshev", "minkowski"]
+
     for metric in metrics:
-        filters = {Image.NEAREST : "Nearest", Image.LANCZOS : "Lanczos", Image.BILINEAR : "BiLinear", Image.BICUBIC : "BiCubic", Image.BOX : "Box", Image.HAMMING : "Hamming"}
+        filters = {Image.NEAREST : "NEAREST", Image.LANCZOS : "LANCZOS", Image.BILINEAR : "BILINEAR", Image.BICUBIC : "BICUBIC", Image.BOX : "BOX", Image.HAMMING : "HAMMING"}
         for f in filters:
             # Create new training set with different size for samples
-            size = 16
-            trainingDataPost = [preProcess(i, size, f) for i in trainingData]
+            # sizes = [8, 16, 32, 64]
+            # for size in sizes:
+                size = 16
+                trainingDataPost = [preProcess(i, size, f) for i in trainingData]
 
-            bestKScore = 0
-            bestKCount = 0
-            # Loop through k values starting at 1 
-            for k in range(1,1000):
+                bestKScore = 0
+                bestKCount = 0
+                # Loop through k values starting at 1 
+                for k in range(1,1000):
 
-                # Variables summ, runs used to track accuracy and calculate avg accuracy of configuration 
-                summ = 0
-                runs = 0
-                # Test configuration with multiple folds with different shuffle seeds
-                for i in range(42, 45 + 1):
-                    # Create KNN classifier with neighbours = k, metric = metric
-                    knn = KNeighborsClassifier(n_neighbors=k, metric=metric)
-                    
-                    if stratified:
-                        # Create stratified folds for cross validation from shuffled data with splits=splits
-                        kf = StratifiedKFold(n_splits=splits, shuffle=True, random_state=i)
+                    # Variables summ, runs used to track accuracy and calculate avg accuracy of configuration 
+                    summ = 0
+                    runs = 0
+                    # Test configuration with multiple folds with different shuffle seeds
+                    for i in range(42, 45 + 1):
+                        # Create KNN classifier with neighbours = k, metric = metric
+                        if metric == "minkowski":
+                            knn = KNeighborsClassifier(n_neighbors=k, metric=metric, p=1.5)
+                        else:
+                            knn = KNeighborsClassifier(n_neighbors=k, metric=metric)
+                        
+                        if stratified:
+                            # Create stratified folds for cross validation from shuffled data with splits=splits
+                            kf = StratifiedKFold(n_splits=splits, shuffle=True, random_state=i)
+                        else:
+                            # Create folds for cross validation from shuffled data with splits=splits
+                            kf = KFold(n_splits=splits, shuffle=True, random_state=i)
+                        
+                        # Perform cross validation and get accuracy
+                        cvScores = cross_val_score(knn, trainingDataPost, trainingLabels, cv=kf, scoring="accuracy")
+
+                        # Add scores to summ, Incremement run counter by 1
+                        summ += np.mean(cvScores)
+                        runs += 1
+
+                    # Calculate mean accuracy for current configuration over each split
+                    currentAccuracy = summ / runs
+
+                    # Add Coniguration and current accuracy to list of results
+                    means.append((currentAccuracy, metric, filters[f], k ,size))
+                    # Print configurations accuracy
+                    print(f"Accuracy: {currentAccuracy:.4f}, Metric: {metric}, Filter: {filters[f]}, K: {k}, Size: {size}")
+
+                    # Break loop if accuracy has fallen below specific amount
+                    if currentAccuracy < bestKScore - tolerance:
+                        break
+                    # Break loop if there have been x iterations since new best
+                    elif bestKCount >= toleranceCount:
+                        break
+
+                    # Set best accuracy
+                    if bestKScore < currentAccuracy:
+                        bestKScore = currentAccuracy
+                        bestKCount = 0
+                    # If accuracy lower increase iterations since best accuracy achieved by 1
                     else:
-                        # Create folds for cross validation from shuffled data with splits=splits
-                        kf = KFold(n_splits=splits, shuffle=True, random_state=i)
-                    
-                    # Perform cross validation and get accuracy
-                    cvScores = cross_val_score(knn, trainingDataPost, trainingLabels, cv=kf, scoring="accuracy")
-
-                    # Add scores to summ, Incremement run counter by 1
-                    summ += np.mean(cvScores)
-                    runs += 1
-
-                # Calculate mean accuracy for current configuration over each split
-                currentAccuracy = summ / runs
-
-                # Add Coniguration and current accuracy to list of results
-                means.append((currentAccuracy, metric, filters[f], k ,size))
-                # Print configurations accuracy
-                print(f"Accuracy: {currentAccuracy:.4f}, Metric: {metric}, Filter: {filters[f]}, K: {k}, Size: {size}")
-
-                # Break loop if accuracy has fallen below specific amount
-                if currentAccuracy < bestKScore - tolerance:
-                    break
-                # Break loop if there have been x iterations since new best
-                elif bestKCount >= toleranceCount:
-                    break
-
-                # Set best accuracy
-                if bestKScore < currentAccuracy:
-                    bestKScore = currentAccuracy
-                    bestKCount = 0
-                # If accuracy lower increase iterations since best accuracy achieved by 1
-                else:
-                    bestKCount += 1 
+                        bestKCount += 1 
 
     # If filepath given save results to it
     if saveFilePath != None:
@@ -177,10 +183,18 @@ def tuneAll(fileName: str, tolerance: int=0.05, toleranceCount: int=25, stratifi
 def saveResults(means: list[tuple[float, int, int, float]], filePath: str, sortKey: int=0) -> None:
     means.sort(key=lambda x: x[sortKey])
 
-    with open(filePath, "w") as f:
+    # Write results in csv form
+    with open(filePath+".csv", "w") as f:
+        f.write("Accuracy,Metric,Filter,K,Size\n")
+        for mean in means:
+            # Format the tuple and write it to the file as a CSV row
+            f.write(f"{mean[0]},{mean[1]},{mean[2]},{mean[3]},{mean[4]}\n")
+
+    # Write results in txt form
+    with open(filePath+".txt", "w") as f:
         for mean in means:
             # Format the tuple and write it to the file, one element per line
-            f.write(f"Accuracy: {mean[0]:.5f}, Metric: {mean[1]}, Filter: {mean[2]}, K: {mean[3]}, Size: {mean[4]}\n")
+            f.write(f"{mean[0]}, {mean[1]}, {mean[2]}, {mean[3]}, {mean[4]}\n")
 
 
 def predict(k: int, size: int, metric: str, resampleFilter: int) -> None:
@@ -201,19 +215,19 @@ def predict(k: int, size: int, metric: str, resampleFilter: int) -> None:
         predictionSet = set(predictions)
         for i in predictionSet:
             f.write(f"{i} {predictions.count(i)}\n")
-            # print(i, predictions.count(i))
+            print(i, predictions.count(i))
 
     # Create file with predictions for each image
-    with open("src/classifier1/run1.txt", "w") as f:
+    with open("src/Classifier1/run1.txt", "w") as f:
         zipPredictionsTestingFileNames = zip(predictions, testingFileNames)
         for prediction,testingFileName in zipPredictionsTestingFileNames:
             f.write(f"{testingFileName} {prediction}\n")
             print(testingFileName, prediction)
 
-# print("starting")
-# x = tuneAll("./training", stratified=True, saveFilePath="configPerformances2.txt")
-# x.sort(key=lambda z: z[0], reverse=False)
-# print(*x, sep="\n")
+print("starting")
+x = tuneAll("./training", stratified=True, saveFilePath="src/Classifier1/configPerformances")
+x.sort(key=lambda z: z[0], reverse=False)
+print(*x, sep="\n")
 
 
 
