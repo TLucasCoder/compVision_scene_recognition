@@ -24,7 +24,7 @@ def extract_dense_sift(image, step_size, scales):
 
     descriptors = sift.compute(image, keypoints)[1]
     if descriptors is None:
-      descriptors = np.array([]).reshape(0, 128)
+        descriptors = np.array([]).reshape(0, 128)
 
     return descriptors
 
