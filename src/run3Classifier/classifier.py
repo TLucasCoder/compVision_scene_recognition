@@ -5,8 +5,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
-featuresPath = '/home/hypero/compVision/Comp3204-CW2/src/run3Classifier/features'
-
+#featuresPath = '/home/hypero/compVision/Comp3204-CW2/src/run3Classifier/features'
+featuresPath = "C:/Users/Lucas/Downloads/features/features/"
+featuresPath = featuresPath + "102441.0,0.7,0.51,2,4"
 descriptors = []
 labels = []
 
