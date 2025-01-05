@@ -18,9 +18,12 @@ for f in os.scandir(os.path.join(path, args[1])):
     img = cv2.resize(img, (256, 256))
     descriptor = featureExtraction.compute_phow_descriptor(img, int(args[2]), int(args[3]), [float(i) for i in args[4].split(",")], [int(i) for i in args[5].split(",")])
     features.append(descriptor)
+    break
         
 training_data = {
     'descriptors': features,
     'labels': labels
 }
-joblib.dump(training_data, args[1] + '.joblib')
+if not os.path.exists("./features/" + "".join(args[2:])):
+    os.makedirs("./features/" + "".join(args[2:]))
+joblib.dump(training_data, "./features/" + "".join(args[2:]) + '/' + args[1] + '.joblib')
