@@ -13,7 +13,7 @@ import joblib
 
 epsilon = 1e-8 # Small float value to avoid division by zero
 # Smaller image size for development (multiple of 8)
-patch_size = 32
+patch_size = 16
 image_size = (256,256)
 codebook = 500
 histogram_norm = True
@@ -100,6 +100,70 @@ def preprocessing(X: np.ndarray) -> np.ndarray:
     #     X1.append(np.array(patches))
     # return np.array(X1)
 
+def to_histogram(X):
+    histograms = np.zeros((X.shape[0], codebook))
+    for i in range(X.shape[0]):
+        histograms[i] = np.bincount(X[i], minlength=codebook)
+    if histogram_norm:
+        X = histograms / np.sum(histograms, axis=1, keepdims=True) # Normalise each sample to 1 total
+    else:
+        X = histograms # Without normalisation
+    return X
+
+def write_testing(kmeans, clf, avg):
+    output_file = "src/Classifier2/run2.txt"
+    freq_file = "src/Classifier2/run2Sum.txt"
+    test_dir = 'testing'
+
+    # Get Images and ImageNames
+    print("Reading Testing Images")
+    imagenames = []
+    X = []
+    for filename in os.listdir(test_dir):
+        f = os.path.join(test_dir, filename)
+        imagenames.append(filename)
+        image = cv2.imread(f, cv2.IMREAD_GRAYSCALE)
+        image.resize(image_size)
+        X.append(image)
+    X = np.array(X)
+    imagenames = np.array(imagenames)
+
+    # Preprocessing
+    print("Preprocessing Testing Images")
+    X = preprocessing(X)
+
+    # To Visual-Word Histograms
+    print("To Histogram from:", X.shape)
+    N, _, _ = X.shape
+    X = X.reshape(-1, patch_size ** 2)
+    X = kmeans.predict(X)
+    X = X.reshape(N, -1)
+    X = to_histogram(X)
+    print("As Histogram:", X.shape)
+
+    t = clf.predict(X)
+
+    print("Writing to files...")
+    # Write Results to file
+    freqCount = {}
+    with open(output_file, 'w') as f:
+        for name, cl in zip(imagenames, t):
+            f.write(f"{name} {cl}\n")
+            if cl not in freqCount:
+                freqCount[cl] = 0
+            freqCount[cl] += 1
+    
+    # Frequency Count
+    with open(freq_file, 'w') as f:
+        f.write(f"Parameters of last execution: {patch_size}x{image_size[0]}x{codebook} | 10fold average: {avg}\n")
+        total = 0
+        for (cl, cnt) in freqCount.items():
+            f.write(f"{cl}: {cnt}\n")
+            total += cnt
+        f.write(f"\nTotal {total}\n")
+    print("DONE")
+
+# def main():
 if __name__ == "__main__":
     print("Hyperparameters:", patch_size, image_size[0], codebook)
     # Get Training data
@@ -128,13 +192,7 @@ if __name__ == "__main__":
     # Convert X to bincount histogram
     X = X.reshape(1500, -1)
     print("X in visual-words:", X.shape)
-    histograms = np.zeros((X.shape[0], codebook))
-    for i in range(X.shape[0]):
-        histograms[i] = np.bincount(X[i], minlength=codebook)
-    if histogram_norm:
-        X = histograms / np.sum(histograms, axis=1, keepdims=True) # Normalise each sample to 1 total
-    else:
-        X = histograms # Without normalisation
+    X = to_histogram(X)
     print("X Shape:", X.shape)
     print("t Shape:", t.shape)
 
@@ -142,9 +200,18 @@ if __name__ == "__main__":
     clf = svm.SVC(kernel='rbf', C=1, random_state=42)
     ova_clf = OneVsRestClassifier(clf)
     scores = cross_val_score(ova_clf, X, t, cv=10, n_jobs=-1)
+    avg = np.average(scores)
     print("Scores:", scores)
-    print("Average:", np.average(scores))
+    print("Average:", avg)
 
+    # The final classifier
+    ova_clf.fit(X, t)
+    # Sanity Check
+    t_predict = ova_clf.predict(X)
+    print("Sanity Check (all training data):", accuracy_score(t, t_predict))
+
+    # Test Data
+    write_testing(kmeans, ova_clf, avg)
 
 # 10 Fold Cross Validation Average Scores (patch_size=8):
 # Image Size | Vocab Size | Historgram Norm | Average Score
