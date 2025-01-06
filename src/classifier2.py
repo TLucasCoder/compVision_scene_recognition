@@ -9,12 +9,18 @@ from sklearn import svm
 import datetime
 from sklearn.metrics import accuracy_score
 from sklearn.multiclass import OneVsRestClassifier
+import joblib
 
 epsilon = 1e-8 # Small float value to avoid division by zero
 # Smaller image size for development (multiple of 8)
+patch_size = 32
 image_size = (256,256)
 codebook = 500
 histogram_norm = True
+model_folder = './src/classifier2_models/'
+base_filepath = model_folder + str(patch_size) + "x" + str(image_size[0]) + "x" + str(codebook)
+vocab_filepath = base_filepath + "_vocab_model.pkl"
+clf_filepath = base_filepath + "_clf_model.pkl"
 
 old_print = print
 
@@ -54,7 +60,7 @@ def get_training() -> tuple[np.ndarray, np.ndarray]:
     # print(min_w, max_w, min_h, max_h)
     return X, t
 
-def preprocessing(X: np.ndarray, patch_size=8) -> np.ndarray:
+def preprocessing(X: np.ndarray) -> np.ndarray:
     # Extract patches
     patches = [
         view_as_windows(x, patch_size, step=patch_size // 2) for x in X
@@ -95,6 +101,7 @@ def preprocessing(X: np.ndarray, patch_size=8) -> np.ndarray:
     # return np.array(X1)
 
 if __name__ == "__main__":
+    print("Hyperparameters:", patch_size, image_size[0], codebook)
     # Get Training data
     X, t = get_training()
     print("X:", X.shape, "| t:", t.shape)
@@ -104,10 +111,18 @@ if __name__ == "__main__":
     print("Patches:", X.shape)
 
     # Learn Vocabulary
-    X = X.reshape(-1, 64)
+    X = X.reshape(-1, patch_size ** 2)
     print("KMeans Input:", X.shape)
-    kmeans = KMeans(n_clusters=codebook)
-    X = kmeans.fit_predict(X)
+    if os.path.isfile(vocab_filepath): # Saved image_size and codebook vocabulary previously
+        kmeans = joblib.load(vocab_filepath)
+        print("KMeans Vocabulary Model Loaded from Save")
+    else: # New image_size and codebook combination
+        print("KMeans Vocabulary Model not found. KMeans fitting...")
+        kmeans = KMeans(n_clusters=codebook)
+        kmeans.fit(X)
+        # Save KMeans Vocabulary Model
+        joblib.dump(kmeans, vocab_filepath)
+    X = kmeans.predict(X)
     print("Centroids:", kmeans.cluster_centers_.shape)
 
     # Convert X to bincount histogram
@@ -126,14 +141,35 @@ if __name__ == "__main__":
     # KFold Cross Validation
     clf = svm.SVC(kernel='rbf', C=1, random_state=42)
     ova_clf = OneVsRestClassifier(clf)
-    scores = cross_val_score(ova_clf, X, t, cv=10)
+    scores = cross_val_score(ova_clf, X, t, cv=10, n_jobs=-1)
     print("Scores:", scores)
     print("Average:", np.average(scores))
 
-# 10 Fold Cross Validation Average Scores:
+
+# 10 Fold Cross Validation Average Scores (patch_size=8):
 # Image Size | Vocab Size | Historgram Norm | Average Score
 # (32, 32)   | 500        | False           | 19.4% (1min)
+# (32, 32)   | 500        | True            | 22.5% (1min)
 # (64, 64)   | 500        | False           | 20.4% (3min)
 # (64, 64)   | 500        | True            | 28.5% (3min)
 # (128,128)  | 500        | True            | 32.1% (13min)
 # (256, 256) | 500        | True            | 47.8% (58min)
+
+# SVM=RBF Histogram Norm=True patch_size=8
+# (32, 32)   | 500        | 24.7% (1min)
+# (256, 256) | 500        | 47.3% (90min)
+
+# Hyperparameters (patch_size,image_size,codebook)
+# 4x32x500   | 22.9%
+# 8x32x500   | 24.7%
+# 8x64x400   | 29.7%
+# 8x64x500   | 31.3%
+# 8x64x600   | 30.2%
+# 8x64x750   | 31.7%
+# 8x64x1000  | 30.8%
+# 8x128x500  | 36.0%
+# 8x128x600  | 35.5%
+# 8x128x1000 | 36.7%
+# 8x256x500  | 46.7%
+# 16x256x500 | 50.3%
+# 32x256x500 | 49.7%
