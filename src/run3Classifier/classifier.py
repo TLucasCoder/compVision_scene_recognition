@@ -1,4 +1,4 @@
-import joblib, os
+import joblib, os, sys
 import numpy as np
 from sklearn.svm import SVC
 from sklearn.model_selection import train_test_split
@@ -7,8 +7,9 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.preprocessing import normalize
 from sklearn.model_selection import cross_val_score, KFold
+from sklearn.ensemble import BaggingClassifier
 
-featuresPath = '/home/hypero/compVision/Comp3204-CW2/src/run3Classifier/features/204881.0,0.8,0.6,0.41,2,4,8'
+featuresPath = '/home/hypero/compVision/Comp3204-CW2/src/run3Classifier/features/' + sys.argv[1]
 
 descriptors = []
 labels = []
@@ -34,15 +35,16 @@ clf = OneVsRestClassifier(
     SVC(kernel='rbf', C=10, gamma='scale', random_state=21, verbose=True),
     verbose=1
 )
-clf.fit(X_train, y_train)
+bagCla = BaggingClassifier(estimator=clf, n_estimators=10, random_state=21, verbose=1, n_jobs=-1)
+bagCla.fit(X_train, y_train)
 
-print("Training accuracy:", clf.score(X_train, y_train))
-print("Test accuracy:", clf.score(X_test, y_test))
+print("Training accuracy:", bagCla.score(X_train, y_train))
+print("Test accuracy:", bagCla.score(X_test, y_test))
 
 print("K-fold cross validation")
 # K-fold cross validation (k=10)
 kfold = KFold(n_splits=10, shuffle=True, random_state=21)
-cv_scores = cross_val_score(clf, phow_descriptors_normalized, labels, cv=kfold, verbose=1)
+cv_scores = cross_val_score(bagCla, phow_descriptors_normalized, labels, cv=kfold, verbose=1)
 
 # Print results
 print(f"Cross-validation scores: {cv_scores}")
@@ -50,7 +52,7 @@ print(f"Average accuracy: {cv_scores.mean():.4f} (+/- {cv_scores.std() * 2:.4f})
 
 print("Predictions on test set")
 # Still perform final prediction on test set for detailed metrics
-y_pred = clf.predict(X_test)
+y_pred = bagCla.predict(X_test)
 print("\nDetailed metrics on test set:")
 print(classification_report(y_test, y_pred))
 print("Confusion matrix:")
