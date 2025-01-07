@@ -1,5 +1,7 @@
 import cv2
 import numpy as np
+import os
+import sys
 
 def sp_noise(image, prob):
     output = image.copy()
@@ -15,8 +17,9 @@ def enhance_edges(image):
     return cv2.filter2D(image, -1, kernel)
 
 def enhance_contrast(image):
+    gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    return clahe.apply(image)
+    return clahe.apply(gray_image)
 
 def shear(image, shear_factor):
     rows, cols = image.shape[:2]
@@ -42,6 +45,7 @@ def augment_image(image):
     augmented_images.append(cv2.rotate(image, cv2.ROTATE_180))
     augmented_images.append(cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE))
     augmented_images.append(sp_noise(image, 0.05))
+    augmented_images.append(sp_noise(image, 0.1))
     augmented_images.append(enhance_edges(image))
     augmented_images.append(enhance_contrast(image))
     augmented_images.append(shear(image, -0.2))
@@ -51,3 +55,27 @@ def augment_image(image):
     augmented_images.append(brightness(image, 1.5))
     augmented_images.append(brightness(image, 0.5))
     return augmented_images
+
+def augment_and_save_image(path):
+    try:
+        image = cv2.imread(path)
+        if image is None:
+            print(f"Error: Could not read image at {path}")
+
+        augmented_images = augment_image(image)
+
+        base_name, ext = os.path.splitext(os.path.basename(path))
+        output_dir = os.path.dirname(path)
+
+        for i, augmented_image in enumerate(augmented_images):
+            output_filename = os.path.join(output_dir, f"{base_name}_aug_{i}{ext}")
+            cv2.imwrite(output_filename, augmented_image)
+            print(f"Saved augmented image: {output_filename}")
+
+    except Exception as e:
+        print(f"An error occurred while processing {path}: {e}")
+
+if __name__ == '__main__':
+    for folder in os.scandir(sys.argv[1]):
+        for f in os.scandir(os.path.join(sys.argv[1], folder)):
+             augment_and_save_image(os.path.join(sys.argv[1], folder, f))
