@@ -6,15 +6,12 @@ from torch.utils.data import DataLoader, DistributedSampler
 import timm
 import os
 import torch.distributed as dist
-from torch.nn.parallel import DistributedDataParallel
 
-def main(rank, world_size, args):
-    dist.init_process_group(backend='nccl', init_method='env://', world_size=world_size, rank=rank)
-    device = torch.device(f"cuda:{rank}")
-
-    data_dir = args['data_dir']
-    batch_size = args['batch_size']
-    image_size = 224
+def run(rank, world_size):
+    data_dir = 'C:\\Users\\sk5g22\\Desktop\\data'
+    batch_size = 8
+    image_size = 256
+    num_workers = 2
 
     data_transforms = {
         'train': transforms.Compose([
@@ -32,34 +29,40 @@ def main(rank, world_size, args):
     }
 
     image_datasets = {x: datasets.ImageFolder(os.path.join(data_dir, x), data_transforms[x])
-                      for x in ['train', 'val']}
+                    for x in ['train', 'val']}
 
     train_sampler = DistributedSampler(image_datasets['train'], num_replicas=world_size, rank=rank, shuffle=True)
     val_sampler = DistributedSampler(image_datasets['val'], num_replicas=world_size, rank=rank, shuffle=False)
 
     dataloaders = {
-        'train': DataLoader(image_datasets['train'], batch_size=batch_size, sampler=train_sampler, num_workers=4, pin_memory=True),
-        'val': DataLoader(image_datasets['val'], batch_size=batch_size, sampler=val_sampler, num_workers=4, pin_memory=True)
+        'train': DataLoader(image_datasets['train'], batch_size=batch_size, sampler=train_sampler, num_workers=num_workers),
+        'val': DataLoader(image_datasets['val'], batch_size=batch_size, sampler=val_sampler, num_workers=num_workers)
     }
     dataset_sizes = {x: len(image_datasets[x]) for x in ['train', 'val']}
-    num_classes = len(image_datasets['train'].classes)
+    class_names = image_datasets['train'].classes
+    num_classes = len(class_names)
 
-    model_name = args['model_name']
+    model_name = 'swinv2_large_window12to16_192to256_22kft1k'
     model = timm.create_model(model_name, pretrained=True, num_classes=num_classes)
+
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.Adam(model.parameters(), lr=0.0001)
+
+    device = torch.device(f"cuda:{rank}")
+    torch.cuda.set_device(device)
     model.to(device)
 
-    model = DistributedDataParallel(model, device_ids=[rank])
+    model = nn.parallel.DistributedDataParallel(model, device_ids=[rank])
 
-    criterion = nn.CrossEntropyLoss().to(device)
-    optimizer = optim.Adam(model.parameters(), lr=args['lr'])
-
-    def train_model(model, criterion, optimizer, dataloaders, dataset_sizes, device, num_epochs):
+    def train_model(model, criterion, optimizer, dataloaders, dataset_sizes, device, rank, world_size, num_epochs=25):
         for epoch in range(num_epochs):
+            print(f'Rank {rank}/{world_size}: Starting epoch {epoch + 1} out of {num_epochs} total epochs')
+            print('-' * 10)
+
             for phase in ['train', 'val']:
                 if phase == 'train':
+                    dataloaders[phase].sampler.set_epoch(epoch)
                     model.train()
-                    if isinstance(dataloaders['train'].sampler, DistributedSampler):
-                        dataloaders['train'].sampler.set_epoch(epoch) # Important for shuffling in DDP
                 else:
                     model.eval()
 
@@ -84,26 +87,36 @@ def main(rank, world_size, args):
                     running_loss += loss.item() * inputs.size(0)
                     running_corrects += torch.sum(preds == labels.data)
 
-                epoch_loss = running_loss / dataset_sizes[phase]
-                epoch_acc = running_corrects.double() / dataset_sizes[phase]
+                total_loss = torch.tensor(running_loss).to(device)
+                dist.all_reduce(total_loss, op=dist.ReduceOp.SUM)
+                total_corrects = torch.tensor(running_corrects).to(device)
+                dist.all_reduce(total_corrects, op=dist.ReduceOp.SUM)
 
-                if rank == 0:
-                    print(f'Epoch {epoch}/{num_epochs - 1} {phase} Loss: {epoch_loss:.4f} Acc: {epoch_acc:.4f}')
+                epoch_loss = total_loss.item() / dataset_sizes[phase]
+                epoch_acc = total_corrects.double().item() / dataset_sizes[phase]
+
+                print(f'Rank {rank}/{world_size}: {phase} Loss: {epoch_loss:.4f} Acc: {epoch_acc:.4f}')
+
+            print()
 
         return model
 
-    trained_model = train_model(model, criterion, optimizer, dataloaders, dataset_sizes, device, args['epochs'])
+    trained_model = train_model(model, criterion, optimizer, dataloaders, dataset_sizes, device, rank, world_size, num_epochs=10)
 
     if rank == 0:
-        torch.save(trained_model.module.state_dict(), 'swin_v2_finetuned_timm_distributed.pth')
+        torch.save(trained_model.module.state_dict(), 'swin_v2_finetuned_ddp.pth')
 
-if __name__ == "__main__":
-    args = {
-        'data_dir': '/lyceum/sk5g22/run3CompVision/swin/data',
-        'model_name': 'swinv2_large_window12to24_192to384',
-        'batch_size': 64,
-        'lr': 1e-4,
-        'epochs': 10
-    }
-    world_size = torch.cuda.device_count()
-    torch.multiprocessing.spawn(main, args=(world_size, args), nprocs=world_size, join=True)
+def main(rank, world_size):
+    dist.init_process_group("nccl", rank=rank, world_size=world_size)
+    run(rank, world_size)
+    dist.destroy_process_group()
+
+if __name__ == '__main__':
+    import torch.multiprocessing as mp
+
+    n_gpus = torch.cuda.device_count()
+    if n_gpus > 0:
+        mp.spawn(main, nprocs=n_gpus, args=(n_gpus,))
+    else:
+        print("No CUDA GPUs detected. Running on CPU.")
+        run(0, 1) # Run on CPU if no GPUs are available
