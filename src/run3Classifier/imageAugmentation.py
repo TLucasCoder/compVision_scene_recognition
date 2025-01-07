@@ -77,5 +77,6 @@ def augment_and_save_image(path):
 
 if __name__ == '__main__':
     for folder in os.scandir(sys.argv[1]):
-        for f in os.scandir(os.path.join(sys.argv[1], folder)):
+        fs = os.scandir(os.path.join(sys.argv[1], folder))
+        for f in fs:
              augment_and_save_image(os.path.join(sys.argv[1], folder, f))
