@@ -10,6 +10,7 @@ from sklearn.linear_model import Ridge
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.decomposition import PCA
 from sklearn.model_selection import train_test_split, GridSearchCV, KFold
+from sklearn.feature_selection import SelectKBest, chi2
 
 featuresPath = "C:/Users/cht1g22/Downloads/51241.0,0.251,4AUGMENTED/"      
 featuresPath = featuresPath + sys.argv[1] + '.joblib'
@@ -44,9 +45,12 @@ X_test = scaler.transform(X_test)
 print("PCA")
 n_components = int(sys.argv[2])
 pca = PCA(n_components=n_components, random_state=21)
-#X_train = pca.fit_transform(X_train)
-#X_test = pca.transform(X_test)
-#print(f"PCA applied, reduced to {n_components} components")
+X_train = pca.fit_transform(X_train)
+X_test = pca.transform(X_test)
+print(f"PCA applied, reduced to {n_components} components")
+
+
+
 
 # splitting X and y into training and testing sets
 
@@ -64,7 +68,9 @@ scaler = MinMaxScaler()
 X_train = scaler.fit_transform(X_train)
 X_test = scaler.transform(X_test)
 
-
+selector = SelectKBest(chi2, k=50)  # Keep top 50 features
+X_train = selector.fit_transform(X_train, y_train)
+X_test = selector.transform(X_test)
 
 # training the model on training set
 mnb = MultinomialNB( alpha= 1.2,fit_prior = True)
