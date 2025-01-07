@@ -23,6 +23,16 @@ def shear(image, shear_factor):
     shear_matrix = np.float32([[1, shear_factor, 0], [0, 1, 0]])
     return cv2.warpAffine(image, shear_matrix, (cols, rows))
 
+def cutout(image, size):
+    rows, cols = image.shape[:2]
+    x = np.random.randint(0, cols - size)
+    y = np.random.randint(0, rows - size)
+    image[y:y + size, x:x + size] = 0
+    return image
+
+def brightness(image, brightness_factor):
+    return cv2.convertScaleAbs(image, alpha=brightness_factor, beta=0)
+
 def augment_image(image):
     augmented_images = []
     augmented_images.append(image)
@@ -34,5 +44,10 @@ def augment_image(image):
     augmented_images.append(sp_noise(image, 0.05))
     augmented_images.append(enhance_edges(image))
     augmented_images.append(enhance_contrast(image))
+    augmented_images.append(shear(image, -0.2))
     augmented_images.append(shear(image, 0.2))
+    augmented_images.append(cutout(image, 100))
+    augmented_images.append(cutout(image, 100))
+    augmented_images.append(brightness(image, 1.5))
+    augmented_images.append(brightness(image, 0.5))
     return augmented_images
