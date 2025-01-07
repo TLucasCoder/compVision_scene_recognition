@@ -3,3 +3,4 @@ testing.zip
 training.zip
 testing/
 training/
+.venv/
