@@ -39,16 +39,12 @@ y_train = train_labels
 y_test = test_labels
 
 # the PCA for reducing dimensions
-print("PCA")
+#print("PCA")
 #n_components = int(sys.argv[2])
 #pca = PCA(n_components=n_components, random_state=21)
 #X_train = pca.fit_transform(X_train)
 #X_test = pca.transform(X_test)
 #print(f"PCA applied, reduced to {n_components} components")
-
-
-# k-fold
-#kf = KFold(n_splits=2)
 
 # standardise the input data to be 
 scaler = MinMaxScaler()
@@ -60,25 +56,21 @@ mnb = MultinomialNB( fit_prior = True)
 param_grid_nb = {
     'alpha': np.linspace(0.1,2, num=10)
 }
-
+# using gridSearchCV for fine-tuning to find the best alpha value and perform cross-validation
 grid_search = GridSearchCV(mnb, param_grid_nb, cv=10, scoring='accuracy')
 grid_search.fit(X_train, y_train)
 print("mgrid_searchinMax performed")
 # Best parameters
 print("Best alpha:", grid_search.best_params_)
 best_nb = grid_search.best_estimator_
-#mnb.fit(X_train, y_train)  
 
 # making predictions on the testing setbest_nb
 y_pred_mnb = best_nb.predict(X_test)
-#y_pred_mnb = mnb.predict(X_test)
   
 # comparing actual response values (y_test) with predicted response values (y_pred)
 print("Training accuracy:", best_nb.score(X_train, y_train))
 print("Multinomial Naive Bayes model accuracy(in %):", accuracy_score(y_test, y_pred_mnb)*100)
 print(classification_report(y_test, y_pred_mnb))
-
-
-#print(confusion_matrix(y_test, y_pred_mnb))
+print(confusion_matrix(y_test, y_pred_mnb))
 
 

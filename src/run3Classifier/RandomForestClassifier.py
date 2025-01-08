@@ -37,23 +37,29 @@ X_test = normalize(test_descriptors, norm='l2', axis=1)
 y_train = train_labels
 y_test = test_labels
 
-
+# standardise the data
 print("Standardize")
 scaler = StandardScaler()
 X_train = scaler.fit_transform(X_train)
 X_test = scaler.transform(X_test)
 
+# perform PCA for dimension reduction
 print("PCA")
 n_components = int(sys.argv[2])
+pca = PCA(n_components=n_components, random_state=21)
+X_train = pca.fit_transform(X_train)
+X_test = pca.transform(X_test)
+print(f"PCA applied, reduced to {n_components} components")
 
 # Hyperparameter tuning with GridSearchCV
 param_grid = {
-    #'n_estimators': [100, 200],
+    'n_estimators': [100, 200],
     'max_depth': [50, 100, None],
-    #'min_samples_split': [2, 5, 10],
-    #'min_samples_leaf': [1, 2, 4],
-    #'max_features': ['sqrt', 'log2', None]
+    'min_samples_split': [2, 5, 10],
+    'min_samples_leaf': [1, 2, 4],
+    'max_features': ['sqrt', 'log2', None]
 }
+# finding best hyperparameter
 grid_search = GridSearchCV(
     RandomForestClassifier(random_state=42),
     param_grid,
