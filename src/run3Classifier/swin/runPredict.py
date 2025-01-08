@@ -8,7 +8,7 @@ import os, sys
 import tqdm
 from PIL import Image
 
-data_dir = 'C:\\Users\\sk5g22\\Desktop\\Comp3204-CW2\\src\\run3Classifier\\swin\\data'
+data_dir = './data' # this folder is created by me and contrains the training data split into two folders, "train" and "val". 9:1 split.
 batch_size = 8
 image_size = 256
 
@@ -34,9 +34,9 @@ class_names = image_datasets['train'].classes
 num_classes = len(class_names)
 
 model_name = 'swinv2_large_window12to16_192to256_22kft1k'
-model = timm.create_model(model_name, pretrained=False, num_classes=num_classes) # Don't load pretrained weights here
+model = timm.create_model(model_name, pretrained=False, num_classes=num_classes) 
 
-checkpoint = torch.load("C:\\Users\\sk5g22\\Desktop\\Comp3204-CW2\\swin_v2_best.pth", map_location=torch.device('cpu')) # Load to CPU if no GPU
+checkpoint = torch.load("./swin_v2_best.pth", map_location=torch.device('cpu')) 
 model.load_state_dict(checkpoint)
 
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")

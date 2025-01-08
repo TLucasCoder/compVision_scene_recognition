@@ -9,7 +9,7 @@ import re
 
 args = sys.argv
 print("parameters", args[1], args[2], args[3], args[4])
-path = '/home/hypero/compVision/Comp3204-CW2/training'
+path = './training'
 
 def createVocabulary():
     print("Creating Vocabulary with size " + args[1] + " step size " + args[2] + " scales " + args[3])

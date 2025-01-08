@@ -9,7 +9,7 @@ import copy
 import tqdm
 
 def run():
-    data_dir = 'C:\\Users\\sk5g22\\Desktop\\Comp3204-CW2\\src\\run3Classifier\\swin\\data'
+    data_dir = './data' # this folder is created by me and contrains the training data split into two folders, "train" and "val". 9:1 split.
     batch_size = 8
     image_size = 256
 
@@ -39,7 +39,7 @@ def run():
     model_name = 'swinv2_large_window12to16_192to256_22kft1k'
     model = timm.create_model(model_name, pretrained=True, num_classes=num_classes)
 
-    checkpoint = torch.load("C:\\Users\\sk5g22\\Desktop\\Comp3204-CW2\\src\\run3Classifier\\swin\\swin_v2_best.pth")
+    checkpoint = torch.load("./swin_v2_best.pth")
     model.load_state_dict(checkpoint)
 
     criterion = nn.CrossEntropyLoss()

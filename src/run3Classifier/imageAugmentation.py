@@ -17,9 +17,8 @@ def enhance_edges(image):
     return cv2.filter2D(image, -1, kernel)
 
 def enhance_contrast(image):
-    gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    return clahe.apply(gray_image)
+    return clahe.apply(image)
 
 def shear(image, shear_factor):
     rows, cols = image.shape[:2]
@@ -58,7 +57,7 @@ def augment_image(image):
 
 def augment_and_save_image(path):
     try:
-        image = cv2.imread(path)
+        image = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
         if image is None:
             print(f"Error: Could not read image at {path}")
 

@@ -10,7 +10,7 @@ from sklearn.model_selection import cross_val_score, KFold
 from sklearn.ensemble import BaggingClassifier
 from sklearn.decomposition import PCA
 
-featuresPath = '/lyceum/sk5g22/run3CompVision/features/' + sys.argv[1] + '.joblib'
+featuresPath = './features/' + sys.argv[1] + '.joblib'
 
 train_descriptors = []
 train_labels = []
@@ -30,15 +30,15 @@ train_descriptors = np.array(train_descriptors)
 test_descriptors = np.array(test_descriptors)
 
 # Normalize both training and testing descriptors
-X_train = normalize(train_descriptors, norm='l2', axis=1)
-X_test = normalize(test_descriptors, norm='l2', axis=1)
+#X_train = normalize(train_descriptors, norm='l2', axis=1)
+#X_test = normalize(test_descriptors, norm='l2', axis=1)
 y_train = train_labels
 y_test = test_labels
 
 print("Standardize")
 scaler = StandardScaler()
-X_train = scaler.fit_transform(X_train)
-X_test = scaler.transform(X_test)
+X_train = scaler.fit_transform(train_descriptors)
+X_test = scaler.transform(test_descriptors)
 
 print("PCA")
 n_components = int(sys.argv[2])
@@ -52,7 +52,7 @@ print(f"PCA applied, reduced to {n_components} components")
 
 # One-vs-all Classifier (Non-Linear SVM)
 clf = OneVsRestClassifier(
-    SVC(kernel='rbf', C=1, gamma='scale', random_state=21, verbose=True, shrinking=False),
+    SVC(kernel='rbf', C=0.0001, gamma='scale', random_state=21, verbose=True, shrinking=False),
     verbose=1
 )
 bagCla = BaggingClassifier(estimator=clf, n_estimators=10, random_state=21, verbose=1, n_jobs=-1)
@@ -65,6 +65,8 @@ print("Test accuracy:", bagCla.score(X_test, y_test))
 # # K-fold cross validation (k=10)
 # kfold = KFold(n_splits=10, shuffle=True, random_state=21)
 # cv_scores = cross_val_score(bagCla, phow_descriptors_normalized, labels, cv=kfold, verbose=1)
+
+# k fold took too long with very large data set
 
 # # Print results
 # print(f"Cross-validation scores: {cv_scores}")

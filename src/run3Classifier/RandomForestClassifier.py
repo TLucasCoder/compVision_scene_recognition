@@ -12,9 +12,7 @@ from sklearn.ensemble import RandomForestClassifier
 
 from sklearn.model_selection import train_test_split, GridSearchCV, KFold
 
-featuresPath = "C:/Users/Lucas/Downloads/51241.0,0.251,4AUGMENTED/"        
-featuresPath = featuresPath + sys.argv[1] + '.joblib'
-#featuresPath = "C:/Users/Lucas/Downloads/51241.0,0.251,4AUGMENTED/51241.0,0.251,4AUGMENTED.joblib"
+featuresPath = "./features" + sys.argv[1] + '.joblib'
 print(featuresPath)
 data = joblib.load(featuresPath)
 train_descriptors = data['train_descriptors']

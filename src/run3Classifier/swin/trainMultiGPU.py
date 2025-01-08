@@ -7,8 +7,14 @@ import timm
 import os
 import torch.distributed as dist
 
+#
+#
+# THIS FILE WAS NOT USED
+#
+#
+
 def run(rank, world_size):
-    data_dir = 'C:\\Users\\sk5g22\\Desktop\\data'
+    data_dir = './data'
     batch_size = 8
     image_size = 256
     num_workers = 2
