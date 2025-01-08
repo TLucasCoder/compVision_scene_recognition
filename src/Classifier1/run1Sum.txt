@@ -1,0 +1,15 @@
+Highway 439
+Coast 542
+Insidecity 129
+industrial 150
+Mountain 217
+bedroom 121
+OpenCountry 415
+Suburb 171
+kitchen 71
+Forest 148
+livingroom 79
+TallBuilding 120
+Office 113
+Street 237
+store 33
