@@ -4,10 +4,10 @@ classes = ['bedroom', 'Coast', 'Forest', 'Highway', 'industrial', 'Insidecity', 
 # scales = [[1.0, 0.8, 0.6, 0.4], [1.0, 0.5], [1.0, 0.5, 0.25]]
 # pyramid_levels = [[1, 2, 4], [1, 2], [1]]
 
-n_clusters = [1024, 2048]
+n_clusters = [64, 128]
 step_size = [4]
-scales = [[1.0, 0.5, 0.25]]
-pyramid_levels = [[1, 2, 4]]
+scales = [[1.0, 0.75, 0.5, 0.25], [1.0]]
+pyramid_levels = [[1], [1, 2, 4, 8]]
 
 files = []
 
