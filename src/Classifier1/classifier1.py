@@ -85,7 +85,7 @@ def loadTestingData(rootFolderName: str) -> tuple[list[Image.Image], np.ndarray]
     return data, np.array(imageNames)
 
 
-def tuneAll(fileName: str, tolerance: int=0.05, toleranceCount: int=50, stratified: bool=False, splits: int=10, saveFilePath: str|None=None) -> list[tuple[float, str, str, int, int]]:
+def tuneAll(fileName: str, tolerance: float=0.05, toleranceCount: int=50, stratified: bool=False, splits: int=10, saveFilePath: str|None=None) -> list[tuple[float, str, str, int, int]]:
     """
     Brute force k-fold cross validation strategy leveraging KNN lazy training nature to choose hyperparameters: K, Distance metric, Downsampling filter
     Tracks best score and iterations since best score to know when to stop iterating through K values for a specific configuration
@@ -204,7 +204,11 @@ def predict(k: int, size: int, metric: str, resampleFilter: int) -> None:
     trainingData = [preProcess(i, size, resampleFilter) for i in trainingData]
     testingData  = [preProcess(i, size, resampleFilter) for i in testingData]
 
-    knn = KNeighborsClassifier(n_neighbors=k, metric=metric)
+    if metric == "minkowski":
+        knn = KNeighborsClassifier(n_neighbors=k, metric=metric, p=1.5)
+    else:
+        knn = KNeighborsClassifier(n_neighbors=k, metric=metric)
+
     knn = knn.fit(trainingData, trainingLabels)
 
     predictions = list(knn.predict(testingData))
@@ -224,12 +228,30 @@ def predict(k: int, size: int, metric: str, resampleFilter: int) -> None:
             f.write(f"{testingFileName} {prediction}\n")
             print(testingFileName, prediction)
 
+def sanity():
+    from sklearn.model_selection import train_test_split
+    X, y = loadTrainingData("./training")
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    trainingData = [preProcess(i, 15, Image.BILINEAR) for i in X_train]
+    testingData = [preProcess(i, 15, Image.BILINEAR) for i in X_test]
+
+    knn = KNeighborsClassifier(n_neighbors=1, metric="manhattan")
+    knn = knn.fit(trainingData, y_train)
+
+    predictions = list(knn.predict(testingData))
+    # Accuracy
+    print(np.mean(predictions == y_test))
+
+
 print("starting")
-x = tuneAll("./training", stratified=True, saveFilePath="src/Classifier1/configPerformances")
-x.sort(key=lambda z: z[0], reverse=False)
-print(*x, sep="\n")
 
+# Run this code to produce csv of results
+# x = tuneAll("./training", stratified=True, saveFilePath="src/Classifier1/configPerformances")
+# x.sort(key=lambda z: z[0], reverse=False)
+# print(*x, sep="\n")
 
+# Sanity function to check test results
+# sanity()
 
-predict(1, 16, "manhattan", Image.HAMMING)
-
+# Create predictions for handin
+predict(1, 16, "minkowski", Image.BILINEAR)
