@@ -1,0 +1,18 @@
+Parameters of last execution: 16x256x500 | 10fold average: 0.5026666666666666
+store: 205
+Coast: 312
+Mountain: 157
+livingroom: 157
+Highway: 275
+TallBuilding: 309
+OpenCountry: 141
+bedroom: 130
+Forest: 342
+Suburb: 229
+Office: 175
+Street: 221
+Insidecity: 167
+industrial: 95
+kitchen: 70
+
+Total 2985
