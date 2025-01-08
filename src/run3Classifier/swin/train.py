@@ -6,9 +6,10 @@ from torch.utils.data import DataLoader
 import timm
 import os
 import copy
+import tqdm
 
 def run():
-    data_dir = 'C:\\Users\\sk5g22\\Desktop\\data'
+    data_dir = 'C:\\Users\\sk5g22\\Desktop\\Comp3204-CW2\\src\\run3Classifier\\swin\\data'
     batch_size = 8
     image_size = 256
 
@@ -67,7 +68,7 @@ def run():
                 running_loss = 0.0
                 running_corrects = 0
 
-                for inputs, labels in dataloaders[phase]:
+                for inputs, labels in tqdm.tqdm(dataloaders[phase]):
                     inputs = inputs.to(device)
                     labels = labels.to(device)
 
@@ -102,7 +103,7 @@ def run():
         return model
     
     def train_model_sgd(model, criterion, dataloaders, dataset_sizes, device, num_epochs=25):
-        optimizer = optim.SGD(model.parameters(), lr=0.0001, momentum=0.9, weight_decay=0.001)
+        optimizer = optim.SGD(model.parameters(), lr=0.00001, momentum=0.9, weight_decay=0.001)
 
         best_acc = 0.0
         best_model_wts = copy.deepcopy(model.state_dict())
@@ -122,7 +123,7 @@ def run():
                 running_loss = 0.0
                 running_corrects = 0
 
-                for inputs, labels in dataloaders[phase]:
+                for inputs, labels in tqdm.tqdm(dataloaders[phase]):
                     inputs = inputs.to(device)
                     labels = labels.to(device)
 
@@ -156,7 +157,7 @@ def run():
         model.load_state_dict(best_model_wts)
         return model
 
-    trained_model = train_model_sgd(model, criterion, dataloaders, dataset_sizes, device, num_epochs=10)
+    trained_model = train_model_sgd(model, criterion, dataloaders, dataset_sizes, device, num_epochs=5)
     torch.save(trained_model.state_dict(), 'swin_v2_best.pth')
     print("Saved best model weights to swin_v2_best.pth")
 
