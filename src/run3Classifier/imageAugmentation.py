@@ -38,22 +38,22 @@ def brightness(image, brightness_factor):
 
 def augment_image(image):
     augmented_images = []
-    augmented_images.append(image)
-    augmented_images.append(cv2.flip(image, 1))
-    augmented_images.append(cv2.flip(image, -1))
-    augmented_images.append(cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE))
-    augmented_images.append(cv2.rotate(image, cv2.ROTATE_180))
-    augmented_images.append(cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE))
-    augmented_images.append(sp_noise(image, 0.05))
-    augmented_images.append(sp_noise(image, 0.1))
-    augmented_images.append(enhance_edges(image))
-    augmented_images.append(enhance_contrast(image))
-    augmented_images.append(shear(image, -0.2))
-    augmented_images.append(shear(image, 0.2))
-    augmented_images.append(cutout(image, 100))
-    augmented_images.append(cutout(image, 100))
-    augmented_images.append(brightness(image, 1.5))
-    augmented_images.append(brightness(image, 0.5))
+    augmented_images.append(image.copy())
+    augmented_images.append(cv2.flip(image.copy(), 1))
+    augmented_images.append(cv2.flip(image.copy(), -1))
+    augmented_images.append(cv2.rotate(image.copy(), cv2.ROTATE_90_CLOCKWISE))
+    augmented_images.append(cv2.rotate(image.copy(), cv2.ROTATE_180))
+    augmented_images.append(cv2.rotate(image.copy(), cv2.ROTATE_90_COUNTERCLOCKWISE))
+    augmented_images.append(sp_noise(image.copy(), 0.05))
+    augmented_images.append(sp_noise(image.copy(), 0.1))
+    augmented_images.append(enhance_edges(image.copy()))
+    augmented_images.append(enhance_contrast(image.copy()))
+    augmented_images.append(shear(image.copy(), -0.2))
+    augmented_images.append(shear(image.copy(), 0.2))
+    augmented_images.append(cutout(image.copy(), 100))
+    augmented_images.append(cutout(image.copy(), 100))
+    augmented_images.append(brightness(image.copy(), 1.5))
+    augmented_images.append(brightness(image.copy(), 0.5))
     return augmented_images
 
 def augment_and_save_image(path):
@@ -79,4 +79,6 @@ if __name__ == '__main__':
     for folder in os.scandir(sys.argv[1]):
         fs = os.scandir(os.path.join(sys.argv[1], folder))
         for f in fs:
-             augment_and_save_image(os.path.join(sys.argv[1], folder, f))
+            augment_and_save_image(os.path.join(sys.argv[1], folder, f))
+            break
+        break
