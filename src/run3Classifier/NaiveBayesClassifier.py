@@ -46,7 +46,7 @@ y_test = test_labels
 #X_test = pca.transform(X_test)
 #print(f"PCA applied, reduced to {n_components} components")
 
-# standardise the input data to be 
+# standardise the input data to be in between 0 and 1
 scaler = MinMaxScaler()
 X_train = scaler.fit_transform(X_train)
 X_test = scaler.transform(X_test)
